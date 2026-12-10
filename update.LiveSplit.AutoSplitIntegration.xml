@@ -29,6 +29,8 @@
     <changelog>
       <change>Added a "Start AutoSplit minimized" option (requires AutoSplit v2.4+).</change>
       <change>Show the AutoSplit Integration component version in the settings panel.</change>
+      <change>Unexpected output from AutoSplit at startup no longer crashes LiveSplit.</change>
+      <change>Fixed "Start AutoSplit" staying disabled if AutoSplit was closed early during startup.</change>
     </changelog>
   </update>
   <update version="1.8.3">

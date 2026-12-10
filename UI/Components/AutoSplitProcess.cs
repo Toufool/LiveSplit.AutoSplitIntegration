@@ -14,10 +14,13 @@ namespace LiveSplit.UI.Components
         private readonly LiveSplitState state;
         private readonly TimerModel timer;
 
-        private int initLine = 0;
+        private int legacyHandshakeLine = 0;
+        private bool keyedHandshakeReceived = false;
 
         internal Process StartupProcess { get; }
         internal Process MainProcess { get; private set; }
+        /// <summary>AutoSplit's own process, or the one we started if its process ID never came.</summary>
+        internal Process TargetProcess => MainProcess ?? StartupProcess;
 
         private bool isRunning = false;
         internal bool IsRunning
@@ -63,7 +66,7 @@ namespace LiveSplit.UI.Components
                     StartInfo = new ProcessStartInfo()
                     {
                         FileName = component.AutoSplitPath,
-                        Arguments = component.StartMinimized ? "--auto-controlled --minimized" : "--auto-controlled",
+                        Arguments = "--auto-controlled --keyed-handshake" + (component.StartMinimized ? " --minimized" : ""),
                         UseShellExecute = false,
                         RedirectStandardInput = true,
                         RedirectStandardOutput = true,
@@ -73,6 +76,9 @@ namespace LiveSplit.UI.Components
 
                 StartupProcess.OutputDataReceived += StartupProcess_OutputDataReceived;
                 StartupProcess.ErrorDataReceived += StartupProcess_ErrorDataReceived;
+                // Fallback in case AutoSplit's process ID is never received
+                StartupProcess.EnableRaisingEvents = true;
+                StartupProcess.Exited += MainProcess_Exited;
 
                 StartupProcess.Start();
                 StartupProcess.BeginOutputReadLine();
@@ -91,20 +97,28 @@ namespace LiveSplit.UI.Components
             if (string.IsNullOrEmpty(e.Data))
                 return;
 
-            if (initLine <= 1)
+            if (e.Data.StartsWith(Commands.VersionPrefix, StringComparison.Ordinal))
             {
-                switch (initLine)
-                {
-                    case 0:
-                        Version = e.Data;
-                        break;
-                    case 1:
-                        MainProcess = Process.GetProcessById(int.Parse(e.Data));
-                        MainProcess.EnableRaisingEvents = true;
-                        MainProcess.Exited += MainProcess_Exited;
-                        break;
-                }
-                initLine++;
+                keyedHandshakeReceived = true;
+                Version = e.Data.Substring(Commands.VersionPrefix.Length);
+                return;
+            }
+            if (e.Data.StartsWith(Commands.PidPrefix, StringComparison.Ordinal))
+            {
+                keyedHandshakeReceived = true;
+                AttachMainProcess(e.Data.Substring(Commands.PidPrefix.Length));
+                return;
+            }
+
+            // Legacy handshake: older AutoSplit versions ignore --keyed-handshake,
+            // and send the version then the process ID as their first two lines.
+            if (!keyedHandshakeReceived && legacyHandshakeLine <= 1)
+            {
+                if (legacyHandshakeLine == 0)
+                    Version = e.Data;
+                else
+                    AttachMainProcess(e.Data);
+                legacyHandshakeLine++;
                 return;
             }
 
@@ -137,6 +151,32 @@ namespace LiveSplit.UI.Components
                         timer.Pause();
                     return;
             }
+        }
+
+        private void AttachMainProcess(string pidText)
+        {
+            if (!int.TryParse(pidText, out int pid))
+            {
+                Console.WriteLine($"[AutoSplit] Expected a process ID, got: {pidText}");
+                return;
+            }
+
+            Process process;
+            try
+            {
+                process = Process.GetProcessById(pid);
+            }
+            catch (ArgumentException)
+            {
+                // Not running anymore. StartupProcess.Exited takes care of it.
+                Console.WriteLine($"[AutoSplit] No running process with ID {pid}");
+                return;
+            }
+
+            MainProcess?.Exited -= MainProcess_Exited;
+            process.Exited += MainProcess_Exited;
+            process.EnableRaisingEvents = true;
+            MainProcess = process;
         }
 
         private void StartupProcess_ErrorDataReceived(object sender, DataReceivedEventArgs e)
@@ -172,8 +212,8 @@ namespace LiveSplit.UI.Components
 
             try
             {
-                MainProcess.CloseMainWindow();
-                MainProcess.CloseMainWindow();
+                TargetProcess.CloseMainWindow();
+                TargetProcess.CloseMainWindow();
             }
 
             catch { }

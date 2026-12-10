@@ -101,7 +101,7 @@ namespace LiveSplit.UI.Components
 
             try
             {
-                AutoSplit.MainProcess.Kill();
+                AutoSplit.TargetProcess.Kill();
             }
             catch { }
         }

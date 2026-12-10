@@ -22,5 +22,10 @@ namespace LiveSplit.UI.Components
 
         // Sent to AutoSplit with the settings file path as an argument.
         internal static string Settings(string path) => "settings|" + path;
+
+        // Received from AutoSplit once at startup, followed by the value,
+        // when it is started with --keyed-handshake (AutoSplit v2.4+).
+        internal const string VersionPrefix = "version|";
+        internal const string PidPrefix = "pid|";
     }
 }
