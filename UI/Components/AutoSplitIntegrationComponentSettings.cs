@@ -62,6 +62,7 @@ namespace LiveSplit.UI.Components
 
             InitializeComponent();
 
+            labelComponentVersion.Text = "AutoSplit Integration version: " + GetType().Assembly.GetName().Version;
             settingDefs = BuildSettingDefs();
             foreach (Setting setting in settingDefs)
                 setting.Bind();
@@ -77,7 +78,6 @@ namespace LiveSplit.UI.Components
         {
             XmlElement settingsElement = document.CreateElement("Settings");
 
-            SettingsHelper.CreateSetting(document, settingsElement, "Version", "1.8");
             foreach (Setting setting in settingDefs)
                 setting.Save(document, settingsElement);
 
@@ -152,6 +152,7 @@ namespace LiveSplit.UI.Components
             TextSetting("AutoSplitPath", textBoxAutoSplitPath, nameof(component.AutoSplitPath), v => component.AutoSplitPath = v),
             TextSetting("SettingsPath", textBoxSettingsPath, nameof(component.SettingsPath), v => component.SettingsPath = v),
             BoolSetting("GameTimePausing", checkBoxGameTimePausing, nameof(component.GameTimePausing), v => component.GameTimePausing = v),
+            BoolSetting("StartMinimized", checkBoxStartMinimized, nameof(component.StartMinimized), v => component.StartMinimized = v),
         ];
 
         private Setting TextSetting(string key, TextBox box, string boundProperty, Action<string> set) => new(

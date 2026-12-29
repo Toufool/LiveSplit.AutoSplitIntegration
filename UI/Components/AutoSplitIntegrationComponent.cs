@@ -16,6 +16,8 @@ namespace LiveSplit.UI.Components
 
         public bool GameTimePausing { get; set; } = false;
 
+        public bool StartMinimized { get; set; } = false;
+
         internal AutoSplitIntegrationComponentSettings Settings { get; }
 
         internal LiveSplitState State { get; private set; }
@@ -99,7 +101,7 @@ namespace LiveSplit.UI.Components
 
             try
             {
-                AutoSplit.MainProcess.Kill();
+                AutoSplit.TargetProcess.Kill();
             }
             catch { }
         }
