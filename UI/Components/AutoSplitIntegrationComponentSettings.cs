@@ -62,6 +62,11 @@ namespace LiveSplit.UI.Components
             InitializeComponent();
 
             labelComponentVersion.Text = "AutoSplit Integration version: " + GetType().Assembly.GetName().Version;
+            Bind(textBoxAutoSplitPath, nameof(TextBox.Text), nameof(component.AutoSplitPath));
+            Bind(textBoxSettingsPath, nameof(TextBox.Text), nameof(component.SettingsPath));
+            Bind(checkBoxGameTimePausing, nameof(CheckBox.Checked), nameof(component.GameTimePausing));
+            Bind(checkBoxStartMinimized, nameof(CheckBox.Checked), nameof(component.StartMinimized));
+
             checkBoxGameTimePausing.Enabled = state.CurrentPhase == TimerPhase.NotRunning;
         }
 
@@ -86,6 +91,7 @@ namespace LiveSplit.UI.Components
             if (((XmlElement)settings).IsEmpty)
                 return;
 
+            // Set both sides: bindings only flow from control to component, and only once the panel has been shown
             component.AutoSplitPath = textBoxAutoSplitPath.Text = SettingsHelper.ParseString(settings["AutoSplitPath"]);
             component.SettingsPath = textBoxSettingsPath.Text = SettingsHelper.ParseString(settings["SettingsPath"]);
             component.GameTimePausing = checkBoxGameTimePausing.Checked = SettingsHelper.ParseBool(settings["GameTimePausing"]);
@@ -142,13 +148,14 @@ namespace LiveSplit.UI.Components
 
         private void ButtonKillAutoSplit_Click(object sender, EventArgs e) => component.KillAutoSplit();
 
-        private void CheckBoxGameTimePausing_CheckedChanged(object sender, EventArgs e) => component.GameTimePausing = checkBoxGameTimePausing.Checked;
-
-        private void CheckBoxStartMinimized_CheckedChanged(object sender, EventArgs e) => component.StartMinimized = checkBoxStartMinimized.Checked;
-
-        private void TextBoxAutoSplitPath_TextChanged(object sender, EventArgs e) => component.AutoSplitPath = textBoxAutoSplitPath.Text;
-
-        private void TextBoxSettingsPath_TextChanged(object sender, EventArgs e) => component.SettingsPath = textBoxSettingsPath.Text;
-
+        /// <summary>
+        /// Copies every change of the control's <paramref name="controlProperty"/> to the component's <paramref name="componentProperty"/>, replacing a hand-written change handler.
+        /// </summary>
+        /// <remarks>
+        /// One-way: the component raises no change notifications, so code that sets the component property must also set the control.
+        /// <paramref name="componentProperty"/> must be public: data binding ignores internal properties.
+        /// </remarks>
+        private void Bind(Control control, string controlProperty, string componentProperty) =>
+            control.DataBindings.Add(controlProperty, component, componentProperty, false, DataSourceUpdateMode.OnPropertyChanged);
     }
 }

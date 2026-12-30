@@ -32,6 +32,20 @@ The component's settings panel is a WinForms `UserControl`. To preview visual ch
 
 The tool works on Windows directly. On Linux it runs under [wine](https://www.winehq.org/), whose bundled Mono renders WinForms through wine's own graphics stack, so text and layout match Windows and the real LiveSplit host. Native [Mono](https://www.mono-project.com/) is intentionally not used: it renders quite differently via `libgdiplus`, on top of having known [rendering bug](https://github.com/TASEmulators/BizHawk/issues/4469), which defeats the purpose of a visual preview.
 
+## Adding or changing a setting
+
+A persisted setting touches these places:
+
+- [`AutoSplitIntegrationComponent.cs`](UI/Components/AutoSplitIntegrationComponent.cs): the property holding the value. It must be `public`, because WinForms data binding ignores `internal` properties.
+- [`AutoSplitIntegrationComponentSettings.Designer.cs`](UI/Components/AutoSplitIntegrationComponentSettings.Designer.cs): the control and its label. A new row in `tableLayoutPanel1` also needs its `RowCount`, `RowStyles` and the panel sizes updated. Prefer the Visual Studio designer, and check the result with the [settings preview](#previewing-the-settings-ui).
+- [`AutoSplitIntegrationComponentSettings.cs`](UI/Components/AutoSplitIntegrationComponentSettings.cs), one line each in:
+  - the constructor: a `Bind(...)` call, so edits in the control reach the component. No change handler is needed.
+  - `GetSettings`: a `SettingsHelper.CreateSetting` call, to save it in the layout file.
+  - `SetSettings`: a line that parses the value and assigns it to both the component property and the control.
+- [`update.LiveSplit.AutoSplitIntegration.xml`](update.LiveSplit.AutoSplitIntegration.xml): a [changelog](#changelog) entry.
+
+The XML key in `GetSettings` and `SetSettings` is stored in users' layout files. Renaming it silently resets the setting for existing layouts, so keep the old key or read it as a fallback. Layouts saved before a setting existed have no key for it: `SettingsHelper.ParseBool` and `ParseString` then return their optional default argument, so pass one when the default isn't `false` or `""`.
+
 ## Changelog
 
 If your change is user-facing, add a `<change>` line to the **`version="0.0.0"`** `<update>` block in [`update.LiveSplit.AutoSplitIntegration.xml`](update.LiveSplit.AutoSplitIntegration.xml), in the same PR. Entries there reach users only once promoted into a real version at release.
